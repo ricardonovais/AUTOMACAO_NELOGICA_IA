@@ -1,0 +1,47 @@
+# =========================
+# Core
+# =========================
+python-dotenv>=1.0.1
+pydantic>=2.7
+tqdm>=4.66
+rich>=13.7
+
+# =========================
+# PDF / Documento Técnico
+# =========================
+pdfplumber>=0.11.0
+pypdf>=4.2.0
+
+# =========================
+# Linguagem / Parsing
+# =========================
+langchain>=0.2.10
+langchain-community>=0.2.10
+langchain-text-splitters>=0.2.4
+
+# =========================
+# OpenAI (interpretação técnica)
+# =========================
+langchain-openai>=0.1.8
+openai>=1.40.0
+tiktoken>=0.7.0
+
+# =========================
+# Banco / Vetores (design-time)
+# =========================
+psycopg[binary]>=3.2.1
+sqlalchemy>=2.0.32
+pgvector>=0.3.6
+
+# =========================
+# Científico / Indicadores
+# =========================
+numpy>=1.26
+pandas>=2.2
+scipy>=1.13
+
+# =========================
+# Código / Estratégia
+# =========================
+jinja2>=3.1
+black>=24.4
