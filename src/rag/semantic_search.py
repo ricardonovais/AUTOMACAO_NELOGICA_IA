@@ -2,7 +2,7 @@ import os
 from typing import List, Dict
 
 import psycopg
-from openai import OpenAI
+from langchain_openai import OpenAIEmbeddings
 from dotenv import load_dotenv
 
 
@@ -29,14 +29,26 @@ EMBEDDING_MODEL = "text-embedding-3-small"  # 1536
 
 
 # ======================================================
-# CLIENTE OPENAI
+# MODELO DE EMBEDDINGS (LANGCHAIN)
 # ======================================================
 
-def get_openai_client() -> OpenAI:
+def get_embeddings_model() -> OpenAIEmbeddings:
+    """
+    Retorna o modelo de embeddings configurado usando LangChain.
+    
+    Returns:
+        OpenAIEmbeddings: Instância do modelo de embeddings configurado
+        
+    Raises:
+        RuntimeError: Se OPENAI_API_KEY não estiver configurada no .env
+    """
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY não encontrada no .env")
-    return OpenAI(api_key=api_key)
+    return OpenAIEmbeddings(
+        model=EMBEDDING_MODEL,
+        api_key=api_key
+    )
 
 
 # ======================================================
@@ -50,16 +62,20 @@ def semantic_search(
     """
     Realiza busca semântica no manual NTSL usando pgVector.
     Retorna os top_k chunks mais similares à query.
+    
+    Args:
+        query: Texto da consulta para busca semântica
+        top_k: Número de resultados a retornar (padrão: 5)
+        
+    Returns:
+        List[Dict]: Lista de dicionários contendo os chunks mais similares,
+                    cada um com: source, page_start, page_end, content, distance
     """
 
-    client = get_openai_client()
+    embeddings = get_embeddings_model()
 
     # 1️⃣ Gerar embedding da query
-    response = client.embeddings.create(
-        model=EMBEDDING_MODEL,
-        input=query
-    )
-    query_embedding = response.data[0].embedding
+    query_embedding = embeddings.embed_query(query)
 
     # 2️⃣ Buscar no PostgreSQL
     conn = psycopg.connect(**DB_CONFIG)

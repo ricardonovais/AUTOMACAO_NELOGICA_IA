@@ -1,6 +1,6 @@
 import os
 import re
-from openai import OpenAI
+from langchain_openai import ChatOpenAI
 from dotenv import load_dotenv
 
 from src.rag.semantic_search import semantic_search
@@ -38,14 +38,27 @@ FORBIDDEN_FUNCTIONS = {
 
 
 # ======================================================
-# CLIENTE OPENAI
+# MODELO DE CHAT (LANGCHAIN)
 # ======================================================
 
-def get_openai_client() -> OpenAI:
+def get_chat_model() -> ChatOpenAI:
+    """
+    Retorna o modelo de chat configurado usando LangChain.
+    
+    Returns:
+        ChatOpenAI: Instância do modelo de chat configurado
+        
+    Raises:
+        RuntimeError: Se OPENAI_API_KEY não estiver configurada no .env
+    """
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY não encontrada no .env")
-    return OpenAI(api_key=api_key)
+    return ChatOpenAI(
+        model=GENERATION_MODEL,
+        temperature=0.0,
+        api_key=api_key
+    )
 
 
 # ======================================================
@@ -145,6 +158,15 @@ SOLICITAÇÃO:
 # ======================================================
 
 def generate_ntsl_robot(question: str) -> str:
+    """
+    Gera código NTSL baseado em uma pergunta usando busca semântica e LangChain.
+    
+    Args:
+        question: Pergunta descrevendo o robô NTSL desejado
+        
+    Returns:
+        str: Código NTSL gerado ou mensagem de erro se não for possível implementar
+    """
     chunks = semantic_search(question, top_k=TOP_K_CONTEXT)
 
     if not chunks:
@@ -155,15 +177,11 @@ def generate_ntsl_robot(question: str) -> str:
         for c in chunks
     )
 
-    client = get_openai_client()
+    llm = get_chat_model()
 
-    response = client.chat.completions.create(
-        model=GENERATION_MODEL,
-        messages=[{"role": "user", "content": build_prompt(context, question)}],
-        temperature=0.0
-    )
+    response = llm.invoke(build_prompt(context, question))
 
-    raw_code = response.choices[0].message.content.strip()
+    raw_code = response.content.strip()
 
     # 🔧 Corrigir sintaxe de input se necessário
     fixed_code = normalize_input_syntax(raw_code)

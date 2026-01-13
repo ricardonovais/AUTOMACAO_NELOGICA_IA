@@ -20,9 +20,10 @@ langchain-community>=0.2.10
 langchain-text-splitters>=0.2.4
 
 # =========================
-# OpenAI (interpretação técnica)
+# OpenAI (via LangChain)
 # =========================
 langchain-openai>=0.1.8
+# Nota: openai é dependência do langchain-openai, mantido para compatibilidade
 openai>=1.40.0
 tiktoken>=0.7.0
 

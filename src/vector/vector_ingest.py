@@ -3,7 +3,7 @@ import time
 from typing import List, Dict
 
 import psycopg
-from openai import OpenAI
+from langchain_openai import OpenAIEmbeddings
 from dotenv import load_dotenv
 
 from src.ingest.pdf_ingest import generate_chunks
@@ -38,13 +38,25 @@ SLEEP_SECONDS = 0.2                          # evita rate-limit
 # ======================================================
 
 def ingest_manual_ntsl() -> None:
+    """
+    Realiza a ingestão vetorial do manual NTSL no banco de dados PostgreSQL.
+    
+    Processa chunks do PDF, gera embeddings usando LangChain e armazena
+    no banco de dados com pgvector.
+    
+    Raises:
+        RuntimeError: Se OPENAI_API_KEY não estiver configurada no .env
+    """
     print("🚀 Iniciando ingestão vetorial do manual NTSL")
 
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY não encontrada no arquivo .env")
 
-    client = OpenAI(api_key=api_key)
+    embeddings_model = OpenAIEmbeddings(
+        model=EMBEDDING_MODEL,
+        api_key=api_key
+    )
     conn = psycopg.connect(**DB_CONFIG)
 
     chunks: List[Dict] = list(generate_chunks())
@@ -54,7 +66,7 @@ def ingest_manual_ntsl() -> None:
         print("⚠️ Nenhum chunk encontrado. Ingestão abortada.")
         return
 
-    print(f"📄 Total de chunks encontrados: {total_chunks}")
+    print(f"Total de chunks encontrados: {total_chunks}")
 
     inserted = 0
 
@@ -64,12 +76,8 @@ def ingest_manual_ntsl() -> None:
                 batch = chunks[i:i + BATCH_SIZE]
                 texts = [c["content"] for c in batch]
 
-                response = client.embeddings.create(
-                    model=EMBEDDING_MODEL,
-                    input=texts
-                )
-
-                embeddings = [e.embedding for e in response.data]
+                # Gerar embeddings usando LangChain
+                embeddings = embeddings_model.embed_documents(texts)
 
                 for chunk, embedding in zip(batch, embeddings):
                     cur.execute(
